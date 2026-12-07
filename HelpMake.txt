@@ -1,0 +1,9 @@
+Output: app
+Includes {
+    include
+    .
+}
+
+InputFiles {
+    src/**/*.cpp
+}
