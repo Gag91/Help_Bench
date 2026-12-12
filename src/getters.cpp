@@ -8,24 +8,24 @@ std::string Bench::get_command() const {
 
 double Bench::convert_time(double milliseconds, TimeUnit unit) {
     switch (unit) {
-    case TimeUnit::Milliseconds:
-        return milliseconds;
-    case TimeUnit::Seconds:
-        return milliseconds / 1000.0;
-    case TimeUnit::Minutes:
-        return milliseconds / 60000.0;
+        case TimeUnit::Milliseconds:
+            return milliseconds;
+        case TimeUnit::Seconds:
+            return milliseconds / 1000.0;
+        case TimeUnit::Minutes:
+            return milliseconds / 60000.0;
     }
     throw std::invalid_argument("Unknown time unit.");
 }
 
 std::string_view Bench::time_unit_label(TimeUnit unit) {
     switch (unit) {
-    case TimeUnit::Milliseconds:
-        return "ms";
-    case TimeUnit::Seconds:
-        return "s";
-    case TimeUnit::Minutes:
-        return "min";
+        case TimeUnit::Milliseconds:
+            return "ms";
+        case TimeUnit::Seconds:
+            return "s";
+        case TimeUnit::Minutes:
+            return "min";
     }
     throw std::invalid_argument("Unknown time unit.");
 }
