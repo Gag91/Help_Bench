@@ -1,4 +1,4 @@
-Output: app
+Output: hbench
 Includes {
     include
     .

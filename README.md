@@ -13,6 +13,8 @@ Benchmark a command:
 
 ```bash
 hbench -n 5 -w 1 echo benchmark
+hbench --unit s "hm -b --debug"
+hbench --unit min "hm -b --debug"
 ```
 
 Benchmark commands from a file:
@@ -43,11 +45,15 @@ Options:
 - `-f`, `--file`: read commands from a config file
 - `-n`, `--runs`: measured run count
 - `-w`, `--warmup`: unmeasured warm-up run count
+- `-u`, `--unit`: display timings in `ms`, `s`, or `min` (default: `ms`)
 - `--csv`: export a CSV report
 - `--json`: export a JSON report
 - `-h`, `--help`: show help
 - `-l`, `--license`: show license information
 - `-v`, `--version`: show version information
+
+The selected unit affects console output only. CSV and JSON reports remain in
+milliseconds.
 
 ## Build
 

@@ -47,12 +47,12 @@ int Bench::run_command(int runs, int warmups) {
     return exit_code;
 }
 
-int Bench::show_time() {
+int Bench::show_time(TimeUnit unit) {
     std::cout << std::fixed << std::setprecision(3);
     printlnCl(BRIGHT_CYAN, "Command: ", command);
-    printlnCl(BRIGHT_GREEN, "Average: ", time, " ms");
-    printlnCl(GREEN, "Min:     ", minimum, " ms");
-    printlnCl(YELLOW, "Max:     ", maximum, " ms");
+    printlnCl(BRIGHT_GREEN, "Average: ", get_time(unit), " ", time_unit_label(unit));
+    printlnCl(GREEN, "Min:     ", get_minimum(unit), " ", time_unit_label(unit));
+    printlnCl(YELLOW, "Max:     ", get_maximum(unit), " ", time_unit_label(unit));
     printlnCl(WHITE, "Runs:    ", samples.size());
     printlnCl(exit_code == 0 ? BRIGHT_GREEN : BRIGHT_RED, "Exit:    ", exit_code);
     return 0;

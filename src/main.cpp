@@ -13,6 +13,7 @@
 #include <iterator>
 #include <limits>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -38,6 +39,7 @@ Options:
   -f, --file <file>   Read commands from a benchmark file
   -n, --runs <count>  Number of measured runs (default: 1)
   -w, --warmup <count> Number of unmeasured warm-up runs (default: 0)
+  -u, --unit <unit>   Display times in ms, s, or min (default: ms)
       --csv <file>    Export results to CSV
       --json <file>   Export results to JSON
   -h, --help          Show this help message
@@ -101,6 +103,26 @@ bool parse_run_count(const std::string &text, int &value) {
     if (!parse_positive(text, value) || value < 1)
         return false;
     return true;
+}
+
+bool parse_time_unit(std::string_view text, TimeUnit &unit) {
+    std::string normalized(text);
+    std::transform(normalized.begin(), normalized.end(), normalized.begin(), [](unsigned char ch) {
+        return static_cast<char>(std::tolower(ch));
+    });
+    if (normalized == "ms" || normalized == "millisecond" || normalized == "milliseconds") {
+        unit = TimeUnit::Milliseconds;
+        return true;
+    }
+    if (normalized == "s" || normalized == "sec" || normalized == "second" || normalized == "seconds") {
+        unit = TimeUnit::Seconds;
+        return true;
+    }
+    if (normalized == "min" || normalized == "minute" || normalized == "minutes") {
+        unit = TimeUnit::Minutes;
+        return true;
+    }
+    return false;
 }
 
 std::string csv_escape(const std::string &value) {
@@ -198,9 +220,27 @@ void print_suite_line(const std::string &name, const std::string &status, Color 
     std::cout << '\n';
 }
 
-std::string format_seconds(double seconds) {
+std::string format_duration(double seconds, TimeUnit unit) {
+    double value = seconds;
+    std::string_view label;
+    switch (unit) {
+        case TimeUnit::Milliseconds:
+            value *= 1000.0;
+            label = "ms";
+            break;
+        case TimeUnit::Seconds:
+            label = "s";
+            break;
+        case TimeUnit::Minutes:
+            value /= 60.0;
+            label = "min";
+            break;
+        default:
+            throw std::invalid_argument("Unknown time unit.");
+    }
+
     std::ostringstream out;
-    out << std::fixed << std::setprecision(2) << seconds << 's';
+    out << std::fixed << std::setprecision(2) << value << ' ' << label;
     return out.str();
 }
 
@@ -268,6 +308,7 @@ int main(int argc, char *argv[]) {
     std::string json_name;
     int runs = 1;
     int warmups = 0;
+    TimeUnit time_unit = TimeUnit::Milliseconds;
     std::vector<std::string> command_parts;
 
     for (int i = 1; i < argc; ++i) {
@@ -311,6 +352,18 @@ int main(int argc, char *argv[]) {
             }
             if (!parse_positive(argv[i], warmups)) {
                 print_error("Warm-up count must be a non-negative integer.");
+                return 1;
+            }
+            continue;
+        }
+
+        if (arg == "-u" || arg == "--unit") {
+            if (++i >= argc) {
+                print_error("Missing unit after '" + std::string(arg) + "'. Choose ms, s, or min.");
+                return 1;
+            }
+            if (!parse_time_unit(argv[i], time_unit)) {
+                print_error("Unknown time unit '" + std::string(argv[i]) + "'. Choose ms, s, or min.");
                 return 1;
             }
             continue;
@@ -423,12 +476,12 @@ int main(int argc, char *argv[]) {
 
             if (group_exit == 0) {
                 ++passed;
-                print_suite_line(group.name, "PASS", GREEN, format_seconds(seconds));
+                print_suite_line(group.name, "PASS", GREEN, format_duration(seconds, time_unit));
             } else {
                 ++failed;
                 overall_exit = 1;
                 print_suite_line(group.name, "FAIL", RED,
-                                 failure + "  " + format_seconds(seconds));
+                                 failure + "  " + format_duration(seconds, time_unit));
             }
         }
 
@@ -436,7 +489,7 @@ int main(int argc, char *argv[]) {
         printCl(GREEN, "  ", passed, " passed");
         printCl(failed == 0 ? GREEN : RED, "  ", failed, " failed");
         printCl(skipped == 0 ? GREEN : YELLOW, "  ", skipped, " skipped");
-        printlnCl(failed == 0 ? GREEN : RED, "  ", std::fixed, std::setprecision(2), total_seconds, "s total");
+        printlnCl(failed == 0 ? GREEN : RED, "  ", format_duration(total_seconds, time_unit), " total");
     } else {
         for (std::size_t i = 0; i < commands.size(); ++i) {
             const std::string &command = commands[i];
@@ -444,7 +497,7 @@ int main(int argc, char *argv[]) {
             Bench &bench = bench_objects.back();
             if (bench.run_command(runs, warmups) != 0)
                 overall_exit = 1;
-            bench.show_time();
+            bench.show_time(time_unit);
             results.push_back(&bench);
 
             if (i + 1 < commands.size())
